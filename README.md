@@ -1,4 +1,4 @@
-# Lab 181 - Troubleshooting a VPC (VPC Flow Logs)
+# Lab 18 - Lab 181 - Troubleshooting a VPC (VPC Flow Logs)
 
 Documentação do laboratório prático **Resolução de Problemas em VPCs e Análise de VPC Flow Logs**, realizado durante o programa **AWS re/Start** em parceria com a **Escola da Nuvem**.
 

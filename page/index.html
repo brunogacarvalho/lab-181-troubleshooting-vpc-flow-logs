@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 181 - Troubleshooting a VPC</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <span class="lab-tag">AWS re/Start - Escola da Nuvem | Lab 181</span>
+      <h1>Troubleshooting a VPC (VPC Flow Logs)</h1>
+      <p class="subtitle">Diagnóstico e resolução de falhas de conectividade em Amazon VPC (Route Tables e Network ACLs) via AWS CLI, com ativação e análise de VPC Flow Logs no Amazon S3.</p>
+    </div>
+  </header>
+<br>
+  <main class="container">
+    <section>
+      <h2>Objetivo</h2>
+      <p>Diagnosticar e corrigir falhas de rede em uma Amazon VPC utilizando comandos da AWS CLI para restaurar o acesso HTTP a um servidor web e o acesso administrativo SSH via EC2 Instance Connect, além de habilitar os VPC Flow Logs para registrar e inspecionar tráfego rejeitado no Amazon S3.</p>
+    </section>
+
+    <section>
+      <h2>Serviços AWS Utilizados</h2>
+      <div class="services-grid">
+        <div class="service-card">
+          <h3>Amazon VPC</h3>
+          <p>Análise e correção de Route Tables, Internet Gateways e regras de Network ACL na <code>VPC1</code>.</p>
+        </div>
+        <div class="service-card">
+          <h3>VPC Flow Logs</h3>
+          <p>Captura contínua de metadados de tráfego IP (<code>ALL</code>) nas interfaces de rede da VPC.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon S3</h3>
+          <p>Bucket dedicado para armazenamento seguro dos arquivos de log compactados da VPC.</p>
+        </div>
+        <div class="service-card">
+          <h3>AWS CLI e EC2</h3>
+          <p>Execução de comandos de inspeção e correção a partir da instância administrativa <code>CLI Host</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Arquitetura e Fluxo de Diagnóstico</h2>
+      <ul>
+        <li><strong>Auditoria de rede:</strong> Os VPC Flow Logs monitoram todas as conexões que entram e saem das interfaces de rede da <code>VPC1</code>, gravando arquivos no Amazon S3 sem impactar o desempenho das instâncias.</li>
+        <li><strong>Caminho de roteamento (Route Table):</strong> A ausência de uma rota padrão (<code>0.0.0.0/0</code>) para o Internet Gateway impedia o retorno de pacotes HTTP para o navegador do usuário.</li>
+        <li><strong>Filtro de sub-rede (Network ACL):</strong> Uma regra numerada de bloqueio na camada da sub-rede impediu o acesso administrativo na porta <code>22</code> até ser removida via AWS CLI.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Configurações Importantes</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Identificador / Comando</th>
+              <th>Ação Aplicada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>VPC Flow Logs</td>
+              <td><code>--traffic-type ALL</code></td>
+              <td>Ativado na <code>VPC1</code> com destino ao bucket S3 <code>flowlog######</code></td>
+            </tr>
+            <tr>
+              <td>Route Table</td>
+              <td><code>aws ec2 create-route</code></td>
+              <td>Adicionada rota <code>0.0.0.0/0</code> apontando para o Internet Gateway</td>
+            </tr>
+            <tr>
+              <td>Network ACL</td>
+              <td><code>delete-network-acl-entry</code></td>
+              <td>Removida regra de entrada (<code>--rule-number 40</code>) que bloqueava SSH</td>
+            </tr>
+            <tr>
+              <td>Análise de Logs</td>
+              <td><code>grep -rn REJECT .</code></td>
+              <td>Filtragem de pacotes bloqueados e tentativas na porta <code>22</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Etapas Realizadas e Resultados</h2>
+      <ol>
+        <li><strong>Ativação dos VPC Flow Logs:</strong> Criação do bucket S3 na região <code>us-west-2</code> e configuração da captura de tráfego total da <code>VPC1</code>.</li>
+        <li><strong>Correção do Servidor Web:</strong> Diagnóstico de portas com <code>nmap</code>, inspeção da tabela de rotas e inclusão da rota para o Internet Gateway, liberando o carregamento do site.</li>
+        <li><strong>Desbloqueio do Instance Connect:</strong> Inspeção das entradas da Network ACL e exclusão da regra de bloqueio para restaurar o acesso SSH ao <code>web-server</code>.</li>
+        <li><strong>Inspeção dos Registros:</strong> Download dos logs do S3, descompactação com <code>gunzip</code> e filtragem de eventos <code>REJECT</code> com <code>grep</code>.</li>
+      </ol>
+    </section>
+
+    <section class="flashcards-section">
+      <h2>Flashcards de Revisão</h2>
+      <div class="flashcard-box">
+        <div class="flashcard-counter" id="card-counter">Cartão 1 de 8</div>
+        <div class="flashcard-question" id="card-question"></div>
+        <div class="flashcard-answer" id="card-answer"></div>
+        <div class="flashcard-controls">
+          <button type="button" id="prev-btn">Anterior</button>
+          <button type="button" class="primary-btn" id="toggle-btn">Mostrar resposta</button>
+          <button type="button" id="next-btn">Próximo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Documentação técnica desenvolvida por <strong>Bruno Carvalho</strong> - Programa AWS re/Start (Escola da Nuvem).</p>
+      <p><a href="https://github.com/brunogacarvalho/lab-181-troubleshooting-vpc-flow-logs" target="_blank" rel="noopener">Repositório no GitHub</a> | <a href="https://brunogacarvalho.github.io/aws-indice-labs/" target="_blank" rel="noopener">Catálogo de Laboratórios</a></p>
+    </div>
+  </footer>
+
+  <script>
+    const flashcards = [
+      {
+        q: "Qual é a principal função dos Amazon VPC Flow Logs?",
+        a: "Capturar informações sobre o tráfego IP que entra e sai das interfaces de rede de uma VPC, registrando conexões aceitas (ACCEPT) e rejeitadas (REJECT) para auditoria e troubleshooting."
+      },
+      {
+        q: "Por que um servidor web com IP público e porta 80 liberada no Security Group pode falhar ao carregar no navegador?",
+        a: "Porque a Route Table associada à sub-rede pode estar sem uma rota padrão (0.0.0.0/0) apontando para o Internet Gateway, impedindo o tráfego de ida e volta com a internet."
+      },
+      {
+        q: "Qual é a diferença entre Security Group e Network ACL (NACL) no controle de tráfego?",
+        a: "O Security Group atua no nível da instância (stateful) e permite apenas regras de permissão; a Network ACL atua no nível da sub-rede (stateless) e suporta regras explícitas de permissão e bloqueio."
+      },
+      {
+        q: "O que significa o status REJECT em uma linha de registro do VPC Flow Logs?",
+        a: "Indica que o tráfego registrado não foi permitido pelos Security Groups ou Network ACLs configurados na interface de rede."
+      },
+      {
+        q: "Para que serve o utilitário nmap durante o troubleshooting de rede?",
+        a: "Para testar a alcançabilidade de um host e verificar quais portas TCP/UDP estão abertas, fechadas ou filtradas a partir de outra máquina."
+      },
+      {
+        q: "Em que formato os VPC Flow Logs são salvos dentro do bucket Amazon S3?",
+        a: "São armazenados em hierarquias de pastas por conta, região e data, em arquivos de texto compactados no formato gzip (.gz)."
+      },
+      {
+        q: "Por que as regras de uma Network ACL precisam de números de prioridade (Rule Number)?",
+        a: "Porque a AWS avalia as regras da Network ACL em ordem crescente (do menor número para o maior) e aplica imediatamente a primeira regra que corresponder ao tráfego."
+      },
+      {
+        q: "Como o parâmetro --traffic-type ALL afeta a coleta dos VPC Flow Logs?",
+        a: "Configura o Flow Log para registrar tanto os pacotes aceitos (ACCEPT) quanto os pacotes bloqueados (REJECT), oferecendo visibilidade completa do tráfego."
+      }
+    ];
+
+    let currentIndex = 0;
+    const counterEl = document.getElementById("card-counter");
+    const questionEl = document.getElementById("card-question");
+    const answerEl = document.getElementById("card-answer");
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    function renderCard() {
+      const card = flashcards[currentIndex];
+      counterEl.textContent = `Cartão ${currentIndex + 1} de ${flashcards.length}`;
+      questionEl.textContent = card.q;
+      answerEl.textContent = card.a;
+      answerEl.classList.remove("visible");
+      toggleBtn.textContent = "Mostrar resposta";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isVisible = answerEl.classList.toggle("visible");
+      toggleBtn.textContent = isVisible ? "Ocultar resposta" : "Mostrar resposta";
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+      renderCard();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % flashcards.length;
+      renderCard();
+    });
+
+    renderCard();
+  </script>
+</body>
+</html>
